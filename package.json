@@ -1,0 +1,13 @@
+{
+  "name": "ccstatusline-scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal collection of small Node scripts for ccstatusline's Custom Command widget on Windows 11.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test:cpu": "node scripts/cpu-temp.js < NUL"
+  }
+}
