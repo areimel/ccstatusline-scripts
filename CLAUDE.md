@@ -20,8 +20,9 @@ ccstatusline runs each script via `execSync` with these characteristics (verifie
 ## Conventions
 
 - ESM modules, Node 18+, no runtime dependencies.
-- All LibreHardwareMonitor access goes through `lib/lhm.js`. Don't duplicate the fetch/cache logic in individual scripts.
-- LHM data is file-cached in `%TEMP%\ccstatusline-lhm.json` with a 2 s TTL.
+- All OpenHardwareMonitor access goes through `lib/monitor.js`. Don't duplicate the fetch/cache logic in individual scripts.
+- The OHM server URL defaults to `http://192.168.1.185:8085/data.json` (OHM runs on this machine, addressed by its LAN IP) and is overridable with the `OHM_URL` env var.
+- OHM data is file-cached in `%TEMP%\ccstatusline-monitor.json` with a 2 s TTL.
 - Output one line of stdout. ANSI colors are fine; the widget's "preserve colors" toggle controls whether they render.
 
 ## Windows Defender / Node startup cost

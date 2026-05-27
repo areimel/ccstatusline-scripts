@@ -1,4 +1,4 @@
-import { getLhmData } from '../lib/lhm.js';
+import { getMonitorData } from '../lib/monitor.js';
 
 // Drain stdin without blocking — ccstatusline pipes Claude session JSON we don't need.
 process.stdin.resume();
@@ -13,7 +13,7 @@ const RED = '\x1b[31m';
 main().catch(() => print(null));
 
 async function main() {
-  const data = await getLhmData();
+  const data = await getMonitorData();
   print(findCpuPackageTemp(data));
 }
 
@@ -22,7 +22,7 @@ function print(temp) {
     process.stdout.write('🌡 --°C\n');
   } else {
     const rounded = Math.round(temp);
-    const color = rounded >= 80 ? RED : rounded >= 60 ? YELLOW : GREEN;
+    const color = rounded >= 90 ? RED : rounded >= 70 ? YELLOW : GREEN;
     process.stdout.write(`${color}🌡 ${rounded}°C${RESET}\n`);
   }
   process.exit(0);
@@ -30,10 +30,15 @@ function print(temp) {
 
 function findCpuPackageTemp(data) {
   if (!data) return null;
-  // LHM /data.json shape: { Children: [ root ] }, root.Children = hardware nodes.
+  // OHM /data.json shape: { Children: [ root ] }, root.Children = hardware nodes.
   // Each hardware has Children = sensor groups (e.g. "Temperatures"), whose Children are sensors.
   for (const hw of walkHardware(data)) {
-    if (!/cpu|processor/i.test(hw.Text ?? '')) continue;
+    // OHM names the CPU node after the chip (e.g. "AMD Ryzen 5 3500U"), not "CPU",
+    // so match the cpu icon first and fall back to common CPU-family names.
+    const isCpu =
+      hw.ImageURL === 'images_icon/cpu.png' ||
+      /cpu|processor|ryzen|threadripper|epyc|intel|core\s*i\d|xeon/i.test(hw.Text ?? '');
+    if (!isCpu) continue;
     const tempGroup = (hw.Children ?? []).find(c => /temperature/i.test(c.Text ?? ''));
     if (!tempGroup) continue;
     const sensors = tempGroup.Children ?? [];
@@ -42,7 +47,7 @@ function findCpuPackageTemp(data) {
       sensors.find(s => /tctl|tdie/i.test(s.Text ?? '')) ??
       sensors.find(s => /cpu total/i.test(s.Text ?? '')) ??
       sensors[0];
-    const value = parseLhmValue(pick?.Value);
+    const value = parseSensorValue(pick?.Value);
     if (value != null) return value;
   }
   return null;
@@ -60,7 +65,7 @@ function* walkHardware(node) {
   }
 }
 
-function parseLhmValue(value) {
+function parseSensorValue(value) {
   if (typeof value !== 'string') return null;
   const m = value.match(/-?\d+(\.\d+)?/);
   return m ? parseFloat(m[0]) : null;

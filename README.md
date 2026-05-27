@@ -9,7 +9,7 @@ ccstatusline-scripts/
   scripts/        # one entry file per status-line widget
     cpu-temp.js
   lib/            # shared helpers reused across scripts
-    lhm.js        # LibreHardwareMonitor HTTP client with file cache
+    monitor.js    # OpenHardwareMonitor HTTP client with file cache
   package.json
 ```
 
@@ -17,20 +17,22 @@ ccstatusline-scripts/
 
 - Node.js 18+ (built-in `fetch` and `AbortController`)
 - [ccstatusline](https://github.com/sirmalloc/ccstatusline) configured as the Claude Code status line
-- LibreHardwareMonitor running with its web server enabled (see below)
+- OpenHardwareMonitor running with its web server enabled (see below)
 
-## LibreHardwareMonitor setup
+## OpenHardwareMonitor setup
 
-Most of these scripts read sensor data from LHM's local HTTP server. One-time setup:
+Most of these scripts read sensor data from OHM's HTTP server. One-time setup:
 
-1. Download from [github.com/LibreHardwareMonitor/LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) and install.
-2. In LHM: **Options → Remote Web Server → Run** (default port 8085).
+1. Download from [github.com/openhardwaremonitor/openhardwaremonitor](https://github.com/openhardwaremonitor/openhardwaremonitor) and install.
+2. In OHM: **Options → Remote Web Server → Run** (default port 8085).
 3. **Options → Run On Windows Startup** and **Start Minimized** so it's always available.
 4. Verify it's reachable:
 
    ```powershell
-   Invoke-RestMethod http://localhost:8085/data.json | ConvertTo-Json -Depth 4 | Out-Host
+   Invoke-RestMethod http://192.168.1.185:8085/data.json | ConvertTo-Json -Depth 5 | Out-Host
    ```
+
+OHM runs on this machine but the scripts address it by its LAN IP (`192.168.1.185`). Override the URL with the `OHM_URL` env var if it moves. Because that IP is a DHCP lease, give the host a reserved/static IP (or set `OHM_URL`) so a lease change doesn't silently drop the widget to `🌡 --°C`.
 
 ## Wiring a script into ccstatusline
 
@@ -61,7 +63,7 @@ The script's own work is sub-100 ms once Node has started, so either option is f
 
 | Script | Output | Notes |
 | --- | --- | --- |
-| `scripts/cpu-temp.js` | `🌡 54°C` (green/yellow/red by threshold) | Reads CPU package temp from LHM. Falls back to `🌡 --°C` if LHM is unreachable. |
+| `scripts/cpu-temp.js` | `🌡 54°C` (green/yellow/red by threshold) | Reads CPU package temp from OHM. Falls back to `🌡 --°C` if OHM is unreachable. |
 
 ## Verifying a script
 
@@ -78,7 +80,7 @@ Both should print one line in well under a second and exit 0.
 ## Adding a new script
 
 1. Drop a single entry file in `scripts/`.
-2. Reuse `lib/lhm.js` for any LHM access — don't duplicate the fetch/cache logic.
+2. Reuse `lib/monitor.js` for any OHM access — don't duplicate the fetch/cache logic.
 3. Drain stdin without awaiting it (ccstatusline pipes Claude session JSON we usually ignore).
 4. Swallow all errors and **always exit 0** — a non-zero exit visibly breaks the status line.
 5. Keep total runtime under 1 second (the default ccstatusline timeout).
