@@ -36,16 +36,7 @@ OHM runs on this machine but the scripts address it by its LAN IP (`192.168.1.18
 
 ## Wiring a script into ccstatusline
 
-1. Run `npx ccstatusline@latest` to open the TUI.
-2. Add a **Custom Command** widget.
-3. Set the command to the absolute Node invocation:
-
-   ```
-   node C:\Users\Alec\Dev\personal\ccstatusline-scripts\scripts\cpu-temp.js
-   ```
-
-4. Set timeout to `5000` (ms) — see Windows-Defender note below — and toggle **Preserve colors** on if the script emits ANSI colors.
-5. Save. The widget output appears immediately in the status line.
+See **[SETUP.md](SETUP.md)** for the full ccstatusline wiring walkthrough, verification, and troubleshooting. The short version: add a **Custom Command** widget pointing at the absolute `node ...\scripts\cpu-temp.js` path, set the timeout to `5000` ms (see Windows-Defender note below), and enable **Preserve colors**.
 
 ### Windows Defender note
 
