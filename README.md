@@ -15,7 +15,7 @@ ccstatusline-scripts/
 
 ## Prerequisites
 
-- Node.js 18+ (built-in `fetch` and `AbortController`)
+- Node.js 18+ (current LTS baseline; the scripts use only built-in modules)
 - [ccstatusline](https://github.com/sirmalloc/ccstatusline) configured as the Claude Code status line
 - OpenHardwareMonitor running with its web server enabled (see below)
 
