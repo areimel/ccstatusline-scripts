@@ -1,6 +1,13 @@
-# Wiring `cpu-temp.js` into ccstatusline
+# Wiring the OHM widgets into ccstatusline
 
-This guide gets the CPU-temperature widget showing in your Claude Code status line as `🌡 NN°C`, colored by how hot the chip is. It's Windows 11 / PowerShell specific, matching this repo.
+This guide gets the OpenHardwareMonitor widgets showing in your Claude Code status line —
+e.g. the CPU-temperature widget as `🌡 NN°C`, colored by how hot the chip is. It's
+Windows 11 / PowerShell specific, matching this repo.
+
+Each widget is wired identically: same steps, just a different script path. This walkthrough
+uses `cpu-temp.js` as the worked example; the other three (`cpu-load.js`, `gpu-load.js`,
+`cpu-power.js`) are wired the same way — add one **Custom Command** widget per script. All
+the commands are listed under [Widget commands](#widget-commands) below.
 
 ## Before you start
 
@@ -42,6 +49,19 @@ Expect a single colored line like `🌡 58°C` and exit code 0. If you instead g
 
 6. Save, and position the widget where you want it. The output appears in the status line on the next render.
 
+Repeat steps 2–6 for any of the other widgets, using the matching command from below.
+
+## Widget commands
+
+One **Custom Command** widget per script. Each uses the same settings (5000 ms timeout, **Preserve colors** on).
+
+| Widget | Command | Output |
+| --- | --- | --- |
+| CPU temp | `node C:\Users\Alec\Dev\personal\ccstatusline-scripts\scripts\cpu-temp.js` | `🌡 54°C` |
+| CPU load | `node C:\Users\Alec\Dev\personal\ccstatusline-scripts\scripts\cpu-load.js` | `🧠 23%` |
+| GPU load | `node C:\Users\Alec\Dev\personal\ccstatusline-scripts\scripts\gpu-load.js` | `🎮 8%` |
+| CPU power | `node C:\Users\Alec\Dev\personal\ccstatusline-scripts\scripts\cpu-power.js` | `⚡ 12W` |
+
 ## Why the 5000 ms timeout
 
 On a default Windows 11 install, Windows Defender real-time-scans `node.exe` on every spawn, adding **2–5 seconds** to startup — well over ccstatusline's default 1 s timeout. The script's own work is sub-100 ms; the cost is almost entirely Node startup. So either bump the timeout to 5000 ms (simplest) or exclude `node.exe` from Defender for a faster widget. See [README → Windows Defender note](README.md#windows-defender-note) for the exclusion command and trade-offs.
@@ -70,12 +90,16 @@ Remove-Item Env:\OHM_URL
 
 ## Color thresholds
 
-Set in `scripts/cpu-temp.js`, tuned for a mobile Ryzen APU (idles ~58 °C, rated to ~105 °C):
+Each widget sets its own `thresholds: { yellow, red }` in its `scripts/*.js` config; the
+shared runner in `lib/widget.js` colors green below yellow, yellow up to red, red at/above.
+Tuned for a mobile Ryzen APU (temp idles ~58 °C rated to ~105 °C; power idles low, boosts to ~25 W):
 
-| Color | Range |
-| --- | --- |
-| 🟢 Green | `< 70 °C` |
-| 🟡 Yellow | `70–89 °C` |
-| 🔴 Red | `≥ 90 °C` |
+| Widget | 🟢 Green | 🟡 Yellow | 🔴 Red |
+| --- | --- | --- | --- |
+| CPU temp | `< 70 °C` | `70–89 °C` | `≥ 90 °C` |
+| CPU load | `< 70 %` | `70–89 %` | `≥ 90 %` |
+| GPU load | `< 70 %` | `70–89 %` | `≥ 90 %` |
+| CPU power | `< 20 W` | `20–29 W` | `≥ 30 W` |
 
-Adjust the comparisons in the `print()` function if your hardware runs cooler or hotter.
+Adjust the `thresholds` in the relevant script's config if your hardware runs cooler/hotter
+or draws more/less power.

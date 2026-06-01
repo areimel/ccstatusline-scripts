@@ -6,10 +6,14 @@ A personal collection of small Node scripts that ccstatusline's **Custom Command
 
 ```
 ccstatusline-scripts/
-  scripts/        # one entry file per status-line widget
+  scripts/        # one entry file per status-line widget (each a thin config)
     cpu-temp.js
+    cpu-load.js
+    gpu-load.js
+    cpu-power.js
   lib/            # shared helpers reused across scripts
     monitor.js    # OpenHardwareMonitor HTTP client with file cache
+    widget.js     # shared widget runner: OHM-tree lookup, formatting, colors
   package.json
 ```
 
@@ -52,9 +56,14 @@ The script's own work is sub-100 ms once Node has started, so either option is f
 
 ## Available scripts
 
-| Script | Output | Notes |
-| --- | --- | --- |
-| `scripts/cpu-temp.js` | `🌡 54°C` (green/yellow/red by threshold) | Reads CPU package temp from OHM. Falls back to `🌡 --°C` if OHM is unreachable. |
+All four read OHM via the shared `lib/widget.js` runner, color green/yellow/red by threshold, and fall back to `<icon> --<unit>` if OHM is unreachable.
+
+| Script | Output | Reads | Thresholds |
+| --- | --- | --- | --- |
+| `scripts/cpu-temp.js` | `🌡 54°C` | CPU package temperature | yellow ≥ 70, red ≥ 90 °C |
+| `scripts/cpu-load.js` | `🧠 23%` | CPU total load | yellow ≥ 70, red ≥ 90 % |
+| `scripts/gpu-load.js` | `🎮 8%` | GPU core load | yellow ≥ 70, red ≥ 90 % |
+| `scripts/cpu-power.js` | `⚡ 12W` | CPU package power | yellow ≥ 20, red ≥ 30 W |
 
 ## Verifying a script
 
@@ -70,9 +79,26 @@ Both should print one line in well under a second and exit 0.
 
 ## Adding a new script
 
-1. Drop a single entry file in `scripts/`.
-2. Reuse `lib/monitor.js` for any OHM access — don't duplicate the fetch/cache logic.
-3. Drain stdin without awaiting it (ccstatusline pipes Claude session JSON we usually ignore).
-4. Swallow all errors and **always exit 0** — a non-zero exit visibly breaks the status line.
-5. Keep total runtime under 1 second (the default ccstatusline timeout).
-6. Add a row to the table above.
+For an OHM sensor widget, drop a thin config in `scripts/` that calls `runWidget` from
+`lib/widget.js` — it handles OHM access, stdin draining, error-swallowing, exit-0, and
+color thresholds for you. Example:
+
+```js
+import { runWidget } from '../lib/widget.js';
+
+runWidget({
+  hardware: 'cpu',            // 'cpu' | 'gpu'
+  group: /load/i,            // sensor-group label
+  sensor: [/cpu total/i],    // sensor labels, priority order
+  icon: '🧠',
+  unit: '%',
+  thresholds: { yellow: 70, red: 90 }, // omit for no coloring
+});
+```
+
+Then add a row to the table above and an npm `test:*` script to `package.json`.
+
+If you ever need something `runWidget` can't express, reuse `lib/monitor.js` for OHM
+access (don't duplicate the fetch/cache logic), drain stdin without awaiting it, swallow
+all errors and **always exit 0** (a non-zero exit visibly breaks the status line), and
+keep total runtime under 1 second (the default ccstatusline timeout).

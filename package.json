@@ -8,6 +8,9 @@
     "node": ">=18"
   },
   "scripts": {
-    "test:cpu": "node scripts/cpu-temp.js < NUL"
+    "test:cpu-temp": "node scripts/cpu-temp.js < NUL",
+    "test:cpu-load": "node scripts/cpu-load.js < NUL",
+    "test:gpu-load": "node scripts/gpu-load.js < NUL",
+    "test:cpu-power": "node scripts/cpu-power.js < NUL"
   }
 }
